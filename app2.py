@@ -25,6 +25,7 @@ from agent import AGENT_TOOLS, AGENT_FUNCTION_MAP, DESTRUCTIVE_ACTIONS
 from agent import create_modules_blueprint, handle_confirmation, handle_tool_call
 from agent.chromadb_sync import init as init_agent_chromadb
 from agent.db import init_db as init_classifications_db
+from agent.ccn.rules import run_rules, summarize as summarize_ccn_findings
 
 # ========== LOGGING SETUP ==========
 logging.basicConfig(
@@ -641,6 +642,61 @@ def ingest():
         logger.error(f"Ingestion failed: {e}")
         logger.error(traceback.format_exc())
         return jsonify({"error": "Ingestion failed", "details": str(e)}), 500
+
+
+@app.route("/api/validate", methods=["POST"])
+@limiter.limit("20 per hour")
+def validate():
+    """Validate a CCN naming workbook and return structural + referential findings"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "JSON payload required"}), 400
+
+        file_path = data.get("file_path")
+        if not validate_file_path(file_path):
+            return jsonify(
+                {"error": "Invalid file path or unsupported format. Only XLSX files are accepted."}
+            ), 400
+
+        logger.info(f"Starting CCN validation of {file_path}")
+
+        findings = run_rules(file_path)
+        stats = summarize_ccn_findings(findings)
+        by_severity = {
+            "high": stats["by_severity"].get("high", 0),
+            "medium": stats["by_severity"].get("medium", 0),
+            "low": stats["by_severity"].get("low", 0),
+        }
+
+        logger.info(f"Completed CCN validation of {os.path.basename(file_path)}: {len(findings)} findings")
+
+        return jsonify(
+            {
+                "status": "success",
+                "file_name": os.path.basename(file_path),
+                "findings": [
+                    {
+                        "rule_id": f.rule_id,
+                        "severity": f.severity,
+                        "sheet": f.sheet,
+                        "row": f.row,
+                        "cell": f.cell,
+                        "offending_value": f.offending_value,
+                        "nearest_match": f.nearest_match,
+                        "message": f.message,
+                    }
+                    for f in findings
+                ],
+                "total_findings": len(findings),
+                "by_severity": by_severity,
+            }
+        )
+
+    except Exception as e:
+        logger.error(f"CCN validation failed: {e}")
+        logger.error(traceback.format_exc())
+        return jsonify({"error": "Validation failed", "details": str(e)}), 500
 
 
 @app.route("/api/chat", methods=["POST"])
