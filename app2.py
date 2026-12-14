@@ -24,6 +24,7 @@ import time
 from agent import AGENT_TOOLS, AGENT_FUNCTION_MAP, DESTRUCTIVE_ACTIONS
 from agent import create_modules_blueprint, handle_confirmation, handle_tool_call
 from agent.chromadb_sync import init as init_agent_chromadb
+from agent.sources import build_context_and_sources
 from agent.db import init_db as init_classifications_db
 from agent.layer2.pipelines import foundation_pipeline, pdf_pipeline
 from agent.layer2.reconcile import reconcile as reconcile_itemizations
@@ -739,6 +740,7 @@ def chat():
 
         # ChromaDB context search (agent mode)
         context = ""
+        sources = []
         if collection.count() > 0:
             try:
                 query_embedding = get_embedding_cached(user_question)
@@ -749,9 +751,8 @@ def chat():
                     include=["documents", "metadatas", "distances"],
                 )
                 agent_docs = agent_results.get("documents", [[]])[0]
-                context = "\n\n".join(
-                    f"Source {i + 1}: {doc}" for i, doc in enumerate(agent_docs)
-                )
+                agent_metas = agent_results.get("metadatas", [[]])[0]
+                context, sources = build_context_and_sources(agent_docs, agent_metas)
             except Exception as _e:
                 logger.warning(f"ChromaDB search failed: {_e}")
 
@@ -817,7 +818,7 @@ def chat():
         tool_response = handle_tool_call(
             response_message, messages, user_question, sanitize_input,
             chat_client, chat_model, openai_client, Config.CHAT_MODEL,
-            deepseek_client, collection.count(),
+            deepseek_client, collection.count(), sources=sources,
         )
         if tool_response is not None:
             return tool_response
@@ -825,7 +826,7 @@ def chat():
         answer = response_message.content
         logger.info("Successfully generated agent response")
 
-        return jsonify({"answer": answer, "sources": []})
+        return jsonify({"answer": answer, "sources": sources})
 
     except Exception as e:
         logger.error(f"Chat failed: {e}")

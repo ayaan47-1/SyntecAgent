@@ -91,7 +91,7 @@ def _llm_call(chat_client, chat_model, openai_client, openai_model, messages, to
 
 def handle_tool_call(response_message, messages, user_question, sanitize_input,
                      chat_client, chat_model, openai_client, openai_model,
-                     deepseek_client, collection_count):
+                     deepseek_client, collection_count, sources=None):
     """Process one or more sequential tool calls from the LLM response.
 
     Loops until the LLM returns plain text (no more tool calls), supporting
@@ -208,7 +208,7 @@ def handle_tool_call(response_message, messages, user_question, sanitize_input,
 
     return jsonify({
         "answer": answer,
-        "sources": [],
+        "sources": sources or [],
         "follow_up_questions": follow_up_questions,
         "action_result": last_function_result,
         "total_documents_searched": collection_count,
