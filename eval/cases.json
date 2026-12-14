@@ -1,0 +1,14 @@
+[
+  {"id": "project-name",      "query": "How do I abbreviate the project title and pick a sector code?",        "expected_contains": "01-Project Name"},
+  {"id": "bim-filename",      "query": "What is the naming template for a BIM model file by discipline?",        "expected_contains": "02-BIM FIle Name"},
+  {"id": "notes",             "query": "What are the conventions for naming notes in the Revit template?",       "expected_contains": "03a-Notes"},
+  {"id": "schedules",         "query": "How should schedules be named?",                                         "expected_contains": "03b-Schedules"},
+  {"id": "views",             "query": "What is the naming convention for views?",                               "expected_contains": "03c-Views"},
+  {"id": "families",          "query": "How are Revit families named?",                                          "expected_contains": "03d-Families"},
+  {"id": "detail-name",       "query": "What is the smart and dumb detail item naming convention?",              "expected_contains": "03e-Detail Name"},
+  {"id": "sheets-discipline", "query": "How are drawing sheets numbered per discipline?",                        "expected_contains": "03h-Sheets"},
+  {"id": "uniformat",         "query": "Where are the UniFormat element classification codes?",                 "expected_contains": "06-Uniformat"},
+  {"id": "variable-data",     "query": "What is the abbreviation lookup for Revit categories?",                  "expected_contains": "07-Variable Data"},
+  {"id": "masterformat",      "query": "What MasterFormat codes exist for masonry mortaring?",                   "expected_contains": "Masonry Mortaring"},
+  {"id": "mortar-type-m",     "query": "What is the classification code for Type M mortar?",                     "expected_contains": "Type \"M\" Mortar"}
+]
