@@ -90,3 +90,61 @@ class TestVerdict:
     def test_recall_problem_when_fetch_also_low(self):
         # gold docs not retrieved even with a wide fetch -> reranker can't help
         assert verdict(recall_prod=0.30, recall_fetch=0.40) == RECALL_PROBLEM
+
+
+class TestDifficultyReporting:
+    def _embed(self, text):
+        return [0.0]
+
+    def _run(self):
+        cases = [
+            EvalCase("a", "qa", "AAA", difficulty="easy", style="direct"),
+            EvalCase("b", "qb", "BBB", difficulty="easy", style="direct"),
+            EvalCase("c", "qc", "CCC", difficulty="hard", style="vague"),
+        ]
+        docs = {
+            "qa": ["AAA"],  # rank 1
+            "qb": ["x", "y", "BBB"],  # rank 3
+            "qc": ["x"],  # miss
+        }
+        order = []
+
+        def fake_query(embedding, n):
+            order.append(1)
+            return docs[["qa", "qb", "qc"][len(order) - 1]]
+
+        return run_retrieval_eval(
+            cases, self._embed, fake_query, production_k=10, fetch_n=50
+        )
+
+    def test_overall_summary_has_all_k(self):
+        report = self._run()
+        assert report["overall"]["recall"] == {1: 1 / 3, 3: 2 / 3, 5: 2 / 3, 10: 2 / 3}
+        assert report["overall"]["n"] == 3
+
+    def test_by_difficulty_summary(self):
+        by = self._run()["by_difficulty"]
+        assert by["easy"]["n"] == 2
+        assert by["easy"]["recall"][1] == 0.5
+        assert by["easy"]["recall"][3] == 1.0
+        assert by["hard"]["recall"][10] == 0.0
+        assert by["hard"]["mrr"] == 0.0
+
+    def test_cases_carry_difficulty_and_style(self):
+        c = self._run()["cases"][2]
+        assert c["difficulty"] == "hard" and c["style"] == "vague"
+
+    def test_load_cases_reads_optional_fields(self, tmp_path):
+        p = tmp_path / "c.json"
+        p.write_text(
+            json.dumps(
+                [
+                    {"id": "x", "query": "q", "expected_contains": "e",
+                     "difficulty": "medium", "style": "paraphrase", "note": "n"},
+                    {"id": "y", "query": "q", "expected_contains": "e"},
+                ]
+            )
+        )
+        a, b = load_cases(str(p))
+        assert (a.difficulty, a.style) == ("medium", "paraphrase")
+        assert (b.difficulty, b.style) == ("", "")

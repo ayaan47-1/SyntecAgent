@@ -1,14 +1,402 @@
 [
-  {"id": "project-name",      "query": "How do I abbreviate the project title and pick a sector code?",        "expected_contains": "01-Project Name"},
-  {"id": "bim-filename",      "query": "What is the naming template for a BIM model file by discipline?",        "expected_contains": "02-BIM FIle Name"},
-  {"id": "notes",             "query": "What are the conventions for naming notes in the Revit template?",       "expected_contains": "03a-Notes"},
-  {"id": "schedules",         "query": "How should schedules be named?",                                         "expected_contains": "03b-Schedules"},
-  {"id": "views",             "query": "What is the naming convention for views?",                               "expected_contains": "03c-Views"},
-  {"id": "families",          "query": "How are Revit families named?",                                          "expected_contains": "03d-Families"},
-  {"id": "detail-name",       "query": "What is the smart and dumb detail item naming convention?",              "expected_contains": "03e-Detail Name"},
-  {"id": "sheets-discipline", "query": "How are drawing sheets numbered per discipline?",                        "expected_contains": "03h-Sheets"},
-  {"id": "uniformat",         "query": "Where are the UniFormat element classification codes?",                 "expected_contains": "06-Uniformat"},
-  {"id": "variable-data",     "query": "What is the abbreviation lookup for Revit categories?",                  "expected_contains": "07-Variable Data"},
-  {"id": "masterformat",      "query": "What MasterFormat codes exist for masonry mortaring?",                   "expected_contains": "Masonry Mortaring"},
-  {"id": "mortar-type-m",     "query": "What is the classification code for Type M mortar?",                     "expected_contains": "Type \"M\" Mortar"}
+  {
+    "id": "project-name",
+    "query": "How do I abbreviate the project title and pick a sector code?",
+    "expected_contains": "01-Project Name",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 2
+  },
+  {
+    "id": "bim-filename",
+    "query": "What is the naming template for a BIM model file by discipline?",
+    "expected_contains": "02-BIM FIle Name",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "notes",
+    "query": "What are the conventions for naming notes in the Revit template?",
+    "expected_contains": "03a-Notes",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "schedules",
+    "query": "How should schedules be named?",
+    "expected_contains": "03b-Schedules",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "views",
+    "query": "What is the naming convention for views?",
+    "expected_contains": "03c-Views",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "families",
+    "query": "How are Revit families named?",
+    "expected_contains": "03d-Families",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "detail-name",
+    "query": "What is the smart and dumb detail item naming convention?",
+    "expected_contains": "03e-Detail Name",
+    "difficulty": "easy",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "sheets-discipline",
+    "query": "How are drawing sheets numbered per discipline?",
+    "expected_contains": "03h-Sheets",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 2
+  },
+  {
+    "id": "uniformat",
+    "query": "Where are the UniFormat element classification codes?",
+    "expected_contains": "06-Uniformat",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 3
+  },
+  {
+    "id": "variable-data",
+    "query": "What is the abbreviation lookup for Revit categories?",
+    "expected_contains": "07-Variable Data",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 3
+  },
+  {
+    "id": "masterformat",
+    "query": "What MasterFormat codes exist for masonry mortaring?",
+    "expected_contains": "Masonry Mortaring",
+    "difficulty": "medium",
+    "style": "direct",
+    "chunk_matches": 3
+  },
+  {
+    "id": "mortar-type-m",
+    "query": "What is the classification code for Type M mortar?",
+    "expected_contains": "Type \"M\" Mortar",
+    "difficulty": "medium",
+    "style": "direct",
+    "chunk_matches": 2
+  },
+  {
+    "id": "project-title-length",
+    "query": "What's the maximum length allowed for the abbreviated project title?",
+    "expected_contains": "Max 12 characters",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "sheet-range-elevators",
+    "query": "What sheet number range do elevator drawings use?",
+    "expected_contains": "420-429",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 2
+  },
+  {
+    "id": "dfma-reference",
+    "query": "Where can I read more about DfMA?",
+    "expected_contains": "Design for Manufacturing & Assembly (DfMA)",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "classification-mgmt",
+    "query": "What does classification management actually mean?",
+    "expected_contains": "What is Classification Management?",
+    "difficulty": "easy",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "family-casework-4drawer",
+    "query": "What's the family name for a four-drawer base cabinet?",
+    "expected_contains": "CASE_BASE_4DRAWER_SYN",
+    "difficulty": "easy",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "abbrev-sprinklers",
+    "query": "What abbreviation do we use for sprinklers?",
+    "expected_contains": "SPRINKLERS | SPK",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 2
+  },
+  {
+    "id": "note-code-general",
+    "query": "What does GN stand for in a note code?",
+    "expected_contains": "General (GN)",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 1
+  },
+  {
+    "id": "cost-scale-bracket",
+    "query": "What cost brackets can go in the project number?",
+    "expected_contains": "250,000,001-500,000,000",
+    "difficulty": "easy",
+    "style": "direct",
+    "chunk_matches": 2
+  },
+  {
+    "id": "project-abbrev-example",
+    "query": "Is there a sample of how a hospital renovation title gets shortened?",
+    "expected_contains": "RCH OB Ren",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "cost-scale-3m",
+    "query": "Our job is about $3.2M, which cost scale do I pick?",
+    "expected_contains": "2,500,001-5,000,000",
+    "difficulty": "medium",
+    "style": "task-phrased",
+    "chunk_matches": 1
+  },
+  {
+    "id": "bim-originator-structural",
+    "query": "Which company name goes in the originator slot for structural model files?",
+    "expected_contains": "IMEG",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "general-notes-division",
+    "query": "How are project-wide general notes organized and which spec division do they come from?",
+    "expected_contains": "All General Notes Project Wide will come from Division 01",
+    "difficulty": "medium",
+    "style": "multi-part",
+    "chunk_matches": 2
+  },
+  {
+    "id": "text-vs-key-notes",
+    "query": "What's the practical difference between a key note and a plain text note?",
+    "expected_contains": "Text Notes are just text and cannot be digitally manipulated",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "detail-smart-1hr-nlb",
+    "query": "How do I name a smart detail for a 1 hour non-load-bearing wall?",
+    "expected_contains": "DETS_WALL_1HR_NLB_SYN",
+    "difficulty": "medium",
+    "style": "task-phrased",
+    "chunk_matches": 1
+  },
+  {
+    "id": "family-grid-troffer",
+    "query": "Family name for a 2x1 fluorescent troffer in a lay-in grid ceiling?",
+    "expected_contains": "FIXT_GRID_FLUORESCENT_2X1_SYN",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "sheet-range-it-telecom",
+    "query": "Which sheet numbers are reserved for IT and telecom plans in the architecture set?",
+    "expected_contains": "720-729",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 3
+  },
+  {
+    "id": "uniformat-code-analysis",
+    "query": "What's the UniFormat number for code analysis and its MasterFormat equivalent?",
+    "expected_contains": "1030.2 | Code Analysis | 4 | 01 41 13",
+    "difficulty": "medium",
+    "style": "multi-part",
+    "chunk_matches": 2
+  },
+  {
+    "id": "uniformat-revit-param",
+    "query": "Which Revit parameter should store the UniFormat number?",
+    "expected_contains": "Classification.UniFormat.II.Number",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 3
+  },
+  {
+    "id": "abbrev-nurse-call",
+    "query": "4-letter abbreviation for nurse call devices?",
+    "expected_contains": "NURSE CALL DEVICES | NURC",
+    "difficulty": "medium",
+    "style": "direct",
+    "chunk_matches": 2
+  },
+  {
+    "id": "mf-defibrillator-cabinet",
+    "query": "What's the classification code for a defibrillator cabinet?",
+    "expected_contains": "10 43 13.A1 | Defibrillator Cabinets",
+    "difficulty": "medium",
+    "style": "direct",
+    "chunk_matches": 3
+  },
+  {
+    "id": "mf-sump-pump",
+    "query": "Which MasterFormat entry covers sump pumps?",
+    "expected_contains": "22 11 23.A2 | Sump Pump",
+    "difficulty": "medium",
+    "style": "direct",
+    "chunk_matches": 3
+  },
+  {
+    "id": "uniclass-origin",
+    "query": "Who produces Uniclass and what country is it from?",
+    "expected_contains": "Uniclass originated in the United Kingdom",
+    "difficulty": "medium",
+    "style": "multi-part",
+    "chunk_matches": 2
+  },
+  {
+    "id": "pdf-buildusa-focus",
+    "query": "What are the key focus areas of the BuildUSA prototype initiative?",
+    "expected_contains": "Research and Development, Process Optimization",
+    "difficulty": "medium",
+    "style": "paraphrase",
+    "chunk_matches": 1
+  },
+  {
+    "id": "hospital-model-name",
+    "query": "I'm setting up a new project for a hospital, what do I call the model file?",
+    "expected_contains": "Sheet: 02-BIM FIle Name",
+    "difficulty": "hard",
+    "style": "task-phrased",
+    "chunk_matches": 1
+  },
+  {
+    "id": "aed-box",
+    "query": "where does the AED box in the corridor get classified",
+    "expected_contains": "Defibrillator Cabinets",
+    "difficulty": "hard",
+    "style": "shorthand",
+    "chunk_matches": 3
+  },
+  {
+    "id": "owner-salvage",
+    "query": "Owner wants the old fixtures back after demo, what code is that?",
+    "expected_contains": "Salvage Item, Return To Owner",
+    "difficulty": "hard",
+    "style": "vague",
+    "chunk_matches": 3
+  },
+  {
+    "id": "roof-edge-strip",
+    "query": "code for that tapered wood strip at the roof edge",
+    "expected_contains": "Wood Cant",
+    "difficulty": "hard",
+    "style": "vague",
+    "chunk_matches": 2
+  },
+  {
+    "id": "sound-batts",
+    "query": "What do I use for sound-deadening batts above the ceilings?",
+    "expected_contains": "Acoustic Blanket Insulation",
+    "difficulty": "hard",
+    "style": "paraphrase",
+    "chunk_matches": 2
+  },
+  {
+    "id": "frosted-glass",
+    "query": "code for frosted tempered glazing?",
+    "expected_contains": "Tempered Etched Glass",
+    "difficulty": "hard",
+    "style": "paraphrase",
+    "chunk_matches": 4
+  },
+  {
+    "id": "speed-hump",
+    "query": "Classification for a speed hump in the parking lot",
+    "expected_contains": "Speed Bump",
+    "difficulty": "hard",
+    "style": "paraphrase",
+    "chunk_matches": 4
+  },
+  {
+    "id": "existing-unchanged-flag",
+    "query": "How do I flag on a note that an existing item stays as it is?",
+    "expected_contains": "Existing no change (ENC)",
+    "difficulty": "hard",
+    "style": "task-phrased",
+    "chunk_matches": 1
+  },
+  {
+    "id": "minimize-one-off-notes",
+    "query": "Can I just type a one-off note on the drawing whenever I need to?",
+    "expected_contains": "used as minimally as possible",
+    "difficulty": "hard",
+    "style": "vague",
+    "chunk_matches": 1
+  },
+  {
+    "id": "dumb-detail-2hr",
+    "query": "wat do i name a 2hr nlb wall detail thats just linework",
+    "expected_contains": "DETD_WALL_2HR_NLB_SYN",
+    "difficulty": "hard",
+    "style": "typo/shorthand",
+    "chunk_matches": 1
+  },
+  {
+    "id": "ffe-sched",
+    "query": "ffe sched naming?",
+    "expected_contains": "FFE Schdule",
+    "difficulty": "hard",
+    "style": "typo/shorthand",
+    "chunk_matches": 1
+  },
+  {
+    "id": "sheet-room-names",
+    "query": "Which sheet is for the room name legend in the general set?",
+    "expected_contains": "005 | Room Names",
+    "difficulty": "hard",
+    "style": "task-phrased",
+    "chunk_matches": 2
+  },
+  {
+    "id": "changing-room-benches",
+    "query": "Where do the benches in changing rooms get their code?",
+    "expected_contains": "Locker Benches",
+    "difficulty": "hard",
+    "style": "paraphrase",
+    "chunk_matches": 3
+  },
+  {
+    "id": "historic-preservation",
+    "query": "Which UniFormat line is for old-building preservation requirements?",
+    "expected_contains": "Historic Restoration Requirements",
+    "difficulty": "hard",
+    "style": "paraphrase",
+    "chunk_matches": 3
+  },
+  {
+    "id": "module-6drawer",
+    "query": "Did anyone already add a 6-drawer base cabinet module through the chat?",
+    "expected_contains": "CASE_BASE_6DRAWER_SYN",
+    "difficulty": "hard",
+    "style": "vague",
+    "chunk_matches": 1
+  }
 ]

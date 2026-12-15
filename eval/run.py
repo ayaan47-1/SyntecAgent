@@ -73,6 +73,17 @@ def _build_deps(chroma_path: str):
     return embed_fn, query_fn
 
 
+def _print_summary_table(report: dict) -> None:
+    ks = sorted(report["overall"]["recall"])
+    head = "".join(f"{'R@' + str(k):>7}" for k in ks)
+    print(f"  {'group':<10} {'n':>3}{head}{'MRR':>8}")
+    rows = [("overall", report["overall"])] + list(report["by_difficulty"].items())
+    for name, s in rows:
+        cells = "".join(f"{s['recall'][k]:>7.2f}" for k in ks)
+        print(f"  {name:<10} {s['n']:>3}{cells}{s['mrr']:>8.3f}")
+    print()
+
+
 def _print_report(report: dict) -> None:
     k = report["production_k"]
     n = report["fetch_n"]
@@ -80,17 +91,19 @@ def _print_report(report: dict) -> None:
         f"\nRetrieval eval — {len(report['cases'])} cases "
         f"(production_k={k}, fetch_n={n})\n"
     )
-    print(f"  {'case':<20} {'rank':>6}  {'in top-k?':<10} query")
-    print(f"  {'-' * 20} {'-' * 6}  {'-' * 10} {'-' * 40}")
+    print(f"  {'case':<22} {'diff':<7} {'rank':>5}  {'top-k':<5} query")
+    print(f"  {'-' * 22} {'-' * 7} {'-' * 5}  {'-' * 5} {'-' * 40}")
     for c in report["cases"]:
         rank = c["rank"]
         rank_s = str(rank) if rank is not None else "MISS"
         in_k = "yes" if (rank is not None and rank <= k) else "no"
-        print(f"  {c['id']:<20} {rank_s:>6}  {in_k:<10} {c['query'][:40]}")
+        print(
+            f"  {c['id']:<22} {c.get('difficulty') or '-':<7} {rank_s:>5}  "
+            f"{in_k:<5} {c['query'][:60]}"
+        )
     print()
-    print(f"  recall@{k} (production) : {report['recall_at_production_k']:.2f}")
+    _print_summary_table(report)
     print(f"  recall@{n} (wide fetch) : {report['recall_at_fetch_n']:.2f}")
-    print(f"  MRR                    : {report['mrr']:.3f}")
     print()
     print(f"  VERDICT: {report['verdict']}")
     print(f"  {_VERDICT_GUIDANCE[report['verdict']]}")

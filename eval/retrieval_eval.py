@@ -19,7 +19,7 @@ reranker help?":
 import json
 from typing import Callable, List, NamedTuple, Optional
 
-from eval.retrieval_metrics import rank_of_substring, recall_at_k, mrr
+from eval.retrieval_metrics import rank_of_substring, recall_at_k, mrr, summarize_ranks
 
 RETRIEVAL_OK = "RETRIEVAL_OK"
 RERANK_MAY_HELP = "RERANK_MAY_HELP"
@@ -34,6 +34,8 @@ class EvalCase(NamedTuple):
     id: str
     query: str
     expected_contains: str
+    difficulty: str = ""
+    style: str = ""
 
 
 def load_cases(path: str) -> List[EvalCase]:
@@ -45,6 +47,8 @@ def load_cases(path: str) -> List[EvalCase]:
             id=item["id"],
             query=item["query"],
             expected_contains=item["expected_contains"],
+            difficulty=item.get("difficulty", ""),
+            style=item.get("style", ""),
         )
         for item in raw
     ]
@@ -83,13 +87,22 @@ def run_retrieval_eval(
                 "query": case.query,
                 "expected_contains": case.expected_contains,
                 "rank": rank,
+                "difficulty": case.difficulty,
+                "style": case.style,
             }
         )
 
     recall_prod = recall_at_k(ranks, production_k)
     recall_fetch = recall_at_k(ranks, fetch_n)
+    by_difficulty = {}
+    for diff in dict.fromkeys(c.difficulty for c in cases if c.difficulty):
+        by_difficulty[diff] = summarize_ranks(
+            [r for r, c in zip(ranks, cases) if c.difficulty == diff]
+        )
     return {
         "cases": per_case,
+        "overall": summarize_ranks(ranks),
+        "by_difficulty": by_difficulty,
         "recall_at_production_k": recall_prod,
         "recall_at_fetch_n": recall_fetch,
         "mrr": mrr(ranks),
