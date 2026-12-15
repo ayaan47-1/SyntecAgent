@@ -23,6 +23,7 @@ import time
 
 from agent import AGENT_TOOLS, AGENT_FUNCTION_MAP, DESTRUCTIVE_ACTIONS
 from agent import create_modules_blueprint, handle_confirmation, handle_tool_call
+from agent.chat_retrieval import ChatRetriever
 from agent.chromadb_sync import init as init_agent_chromadb
 from agent.db import init_db as init_classifications_db
 from agent.layer2.pipelines import foundation_pipeline, pdf_pipeline
@@ -53,6 +54,9 @@ class Config:
     EMBEDDING_MODEL = "text-embedding-3-small"
     CHAT_MODEL = "gpt-4o"
     MAX_CONTEXT_CHUNKS = 10
+    # baseline | hybrid | rerank | hybrid+rerank (hybrid won the eval)
+    RERANK_MODE = os.getenv("RERANK_MODE", "hybrid")
+    RERANK_FETCH_N = 50
     DEEPSEEK_CHAT_MODEL = "deepseek-chat"
 
 
@@ -112,6 +116,7 @@ except Exception as e:
     logger.warning(f"Redis cache unavailable ({e}), using simple memory cache")
     cache = Cache(app, config={"CACHE_TYPE": "SimpleCache"})
 
+chat_retriever = ChatRetriever()
 openai_client = OpenAI(api_key=OPENAI_API_KEY, max_retries=3, timeout=30.0)
 
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
@@ -742,13 +747,14 @@ def chat():
         if collection.count() > 0:
             try:
                 query_embedding = get_embedding_cached(user_question)
-                agent_results = collection.query(
-                    query_embeddings=[query_embedding],
-                    n_results=Config.MAX_CONTEXT_CHUNKS,
-                    where={"source_type": {"$nin": ["blog"]}},
-                    include=["documents", "metadatas", "distances"],
+                agent_docs = chat_retriever.search(
+                    collection,
+                    user_question,
+                    query_embedding,
+                    mode=Config.RERANK_MODE,
+                    top_k=Config.MAX_CONTEXT_CHUNKS,
+                    fetch_n=Config.RERANK_FETCH_N,
                 )
-                agent_docs = agent_results.get("documents", [[]])[0]
                 context = "\n\n".join(
                     f"Source {i + 1}: {doc}" for i, doc in enumerate(agent_docs)
                 )

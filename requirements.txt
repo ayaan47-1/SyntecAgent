@@ -27,3 +27,8 @@ beautifulsoup4==4.12.3
 # Redis for rate limiting and caching (optional, falls back to in-memory)
 redis==5.0.1
 Flask-Caching==2.1.0
+
+# Retrieval: hybrid BM25 + embedding (RERANK_MODE=hybrid, default)
+rank_bm25==0.2.2
+# Optional: only needed for RERANK_MODE=rerank / hybrid+rerank (heavy, pulls torch)
+# sentence-transformers>=3.0
