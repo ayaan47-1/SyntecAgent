@@ -17,6 +17,7 @@ reranker help?":
 """
 
 import json
+import time
 from typing import Callable, List, NamedTuple, Optional
 
 from eval.retrieval_metrics import rank_of_substring, recall_at_k, mrr, summarize_ranks
@@ -69,16 +70,25 @@ def run_retrieval_eval(
     query_fn: Callable[[List[float], int], List[str]],
     production_k: int,
     fetch_n: int,
+    search_fn: Optional[Callable[[str, List[float], int], List[str]]] = None,
 ) -> dict:
     """Run every case, over-fetching ``fetch_n`` docs, and aggregate metrics.
 
     ``query_fn(embedding, n)`` returns the retrieved document texts (best-first).
+    ``search_fn(query, embedding, n)``, if given, replaces ``query_fn`` so a mode
+    (rerank / hybrid) can see the query text. Per-case ``latency_ms`` times the
+    search step only (the shared embedding call is excluded).
     """
     per_case = []
     ranks: List[Optional[int]] = []
     for case in cases:
         embedding = embed_fn(case.query)
-        docs = query_fn(embedding, fetch_n)
+        started = time.perf_counter()
+        if search_fn is not None:
+            docs = search_fn(case.query, embedding, fetch_n)
+        else:
+            docs = query_fn(embedding, fetch_n)
+        latency_ms = (time.perf_counter() - started) * 1000.0
         rank = rank_of_substring(docs, case.expected_contains)
         ranks.append(rank)
         per_case.append(
@@ -89,6 +99,7 @@ def run_retrieval_eval(
                 "rank": rank,
                 "difficulty": case.difficulty,
                 "style": case.style,
+                "latency_ms": latency_ms,
             }
         )
 

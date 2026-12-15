@@ -14,11 +14,15 @@ Requires OPENAI_API_KEY (embeddings) and a populated ./chroma_db.
 
 import argparse
 import os
+import sys
+import time
 
 import chromadb
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from agent.rerank import MODES, Bm25Index, CrossEncoderScorer, retrieve
+from eval.rerank_report import build_markdown
 from eval.retrieval_eval import load_cases, run_retrieval_eval
 
 # Kept in sync with app2.py Config.
@@ -26,6 +30,7 @@ EMBEDDING_MODEL = "text-embedding-3-small"
 DEFAULT_PRODUCTION_K = 10  # app2.py Config.MAX_CONTEXT_CHUNKS
 DEFAULT_FETCH_N = 50
 BLOG_EXCLUDING_FILTER = {"source_type": {"$nin": ["blog"]}}
+BLOCK_BLOGS = BLOG_EXCLUDING_FILTER
 
 _VERDICT_GUIDANCE = {
     "RETRIEVAL_OK": (
@@ -70,7 +75,30 @@ def _build_deps(chroma_path: str):
         )
         return res.get("documents", [[]])[0]
 
-    return embed_fn, query_fn
+    return embed_fn, query_fn, collection
+
+
+def _make_search_fn(mode, collection, scorer, bm25, corpus, production_k):
+    """search_fn(query, embedding, n) -> docs, ordered per ``mode``."""
+
+    def search(query, embedding, n):
+        res = collection.query(
+            query_embeddings=[embedding],
+            n_results=n,
+            where=BLOCK_BLOGS,
+            include=["documents"],
+        )
+        dense = [
+            {"id": i, "text": d}
+            for i, d in zip(res["ids"][0], res["documents"][0])
+        ]
+        ordered = retrieve(
+            mode, query, dense, top_k=n, scorer=scorer,
+            bm25=bm25, corpus=corpus, fetch_n=n,
+        )
+        return [c["text"] for c in ordered]
+
+    return search
 
 
 def _print_summary_table(report: dict) -> None:
@@ -117,18 +145,59 @@ def main() -> None:
     parser.add_argument("--chroma-path", default="./chroma_db")
     parser.add_argument("--production-k", type=int, default=DEFAULT_PRODUCTION_K)
     parser.add_argument("--fetch-n", type=int, default=DEFAULT_FETCH_N)
+    parser.add_argument(
+        "--mode", default="baseline", choices=list(MODES) + ["all"],
+        help="retrieval mode; 'all' runs every mode and writes --report",
+    )
+    parser.add_argument("--report", default=None, help="markdown output (mode=all)")
     args = parser.parse_args()
 
     cases = load_cases(args.cases)
-    embed_fn, query_fn = _build_deps(args.chroma_path)
-    report = run_retrieval_eval(
-        cases,
-        embed_fn,
-        query_fn,
-        production_k=args.production_k,
-        fetch_n=args.fetch_n,
-    )
-    _print_report(report)
+    embed_fn, query_fn, collection = _build_deps(args.chroma_path)
+
+    # Embed each query once; every mode reuses it (latency excludes this call).
+    cache = {}
+
+    def cached_embed(text):
+        if text not in cache:
+            cache[text] = embed_fn(text)
+        return cache[text]
+
+    need_models = args.mode != "baseline"
+    scorer = CrossEncoderScorer() if need_models else None
+    corpus = bm25 = None
+    if need_models:
+        got = collection.get(where=BLOCK_BLOGS, include=["documents"])
+        corpus = dict(zip(got["ids"], got["documents"]))
+        bm25 = Bm25Index(list(corpus), list(corpus.values()))
+        for case in cases[:1]:  # warm the model so load time is not in latency
+            scorer(case.query, ["warm up"])
+        print(f"reranker model: {scorer.model_name}", file=sys.stderr)
+
+    modes = list(MODES) if args.mode == "all" else [args.mode]
+    reports = {}
+    for mode in modes:
+        search_fn = _make_search_fn(
+            mode, collection, scorer, bm25, corpus, args.production_k
+        )
+        reports[mode] = run_retrieval_eval(
+            cases, cached_embed, query_fn,
+            production_k=args.production_k, fetch_n=args.fetch_n,
+            search_fn=search_fn,
+        )
+        print(f"\n=== mode: {mode} ===")
+        _print_report(reports[mode])
+
+    if args.mode == "all" and args.report:
+        meta = (
+            f"Run {time.strftime('%Y-%m-%d')}, `python3 -m eval.run --mode all`, "
+            f"production_k={args.production_k}, fetch_n={args.fetch_n}, "
+            f"{len(cases)} cases, reranker model `{scorer.model_name}`, "
+            "embeddings `text-embedding-3-small`, copy of ./chroma_db."
+        )
+        with open(args.report, "w", encoding="utf-8") as f:
+            f.write(build_markdown(reports, meta))
+        print(f"wrote {args.report}")
 
 
 if __name__ == "__main__":

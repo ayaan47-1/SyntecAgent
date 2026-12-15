@@ -148,3 +148,36 @@ class TestDifficultyReporting:
         a, b = load_cases(str(p))
         assert (a.difficulty, a.style) == ("medium", "paraphrase")
         assert (b.difficulty, b.style) == ("", "")
+
+
+class TestSearchFnAndLatency:
+    def test_search_fn_receives_query_and_overrides_query_fn(self):
+        seen = []
+
+        def search(query, embedding, n):
+            seen.append((query, n))
+            return ["nope", "has NEEDLE here"]
+
+        def forbidden(embedding, n):
+            raise AssertionError("query_fn must not be used")
+
+        report = run_retrieval_eval(
+            [EvalCase("c1", "my query", "needle")],
+            lambda t: [0.0],
+            forbidden,
+            production_k=10,
+            fetch_n=7,
+            search_fn=search,
+        )
+        assert seen == [("my query", 7)]
+        assert report["cases"][0]["rank"] == 2
+
+    def test_cases_record_latency_ms(self):
+        report = run_retrieval_eval(
+            [EvalCase("c1", "q", "x")],
+            lambda t: [0.0],
+            lambda e, n: ["x"],
+            production_k=10,
+            fetch_n=10,
+        )
+        assert report["cases"][0]["latency_ms"] >= 0.0
