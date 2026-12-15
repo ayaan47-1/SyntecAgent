@@ -141,13 +141,14 @@ def retrieve(
     bm25: Optional[Bm25Index] = None,
     corpus: Optional[Dict[str, str]] = None,
     fetch_n: int = 50,
+    metas: Optional[Dict[str, dict]] = None,
 ) -> List[Candidate]:
     """Order ``dense`` (embedding top-N) per ``mode`` and return the top ``top_k``."""
     mode = resolve_mode(mode)
     ordered: List[Candidate] = list(dense)
 
     if mode in ("hybrid", "hybrid+rerank"):
-        ordered = _fuse(query, ordered, bm25, corpus, fetch_n)
+        ordered = _fuse(query, ordered, bm25, corpus, fetch_n, metas)
 
     if mode in ("rerank", "hybrid+rerank") and scorer is not None:
         try:
@@ -164,6 +165,7 @@ def _fuse(
     bm25: Optional[Bm25Index],
     corpus: Optional[Dict[str, str]],
     fetch_n: int,
+    metas: Optional[Dict[str, dict]] = None,
 ) -> List[Candidate]:
     if bm25 is None or corpus is None:
         return dense
@@ -173,10 +175,16 @@ def _fuse(
         logger.warning("BM25 search failed, using embedding order: %s", exc)
         return dense
     texts = {c["id"]: c["text"] for c in dense}
+    dense_meta = {c["id"]: c["meta"] for c in dense if "meta" in c}
+    metas = metas or {}
     fused_ids = rrf_fuse([[c["id"] for c in dense], sparse_ids])
     out: List[Candidate] = []
     for cid in fused_ids[:fetch_n]:
         text = texts.get(cid, corpus.get(cid))
         if text is not None:
-            out.append({"id": cid, "text": text})
+            cand = {"id": cid, "text": text}
+            meta = dense_meta.get(cid, metas.get(cid))
+            if meta is not None:
+                cand["meta"] = meta
+            out.append(cand)
     return out
